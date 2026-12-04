@@ -95,6 +95,24 @@ def test_admin_user_details_unknown_user_404():
     assert r.status_code == 404
 
 
+def test_admin_database_view_hides_password_hashes():
+    r = client.get("/admin/database", headers=_admin_headers())
+    assert r.status_code == 200
+    tables = r.json()["tables"]
+    assert "users" in tables and "profiles" in tables and "assessments" in tables
+    assert "password_hash" not in r.text
+    r2 = client.get("/admin/database", headers=_auth_headers())
+    assert r2.status_code == 403
+
+
+def test_admin_database_download_is_sqlite_file():
+    r = client.get("/admin/database/download", headers=_admin_headers())
+    assert r.status_code == 200
+    assert r.content[:15] == b"SQLite format 3"
+    r2 = client.get("/admin/database/download", headers=_auth_headers())
+    assert r2.status_code == 403
+
+
 def test_student_form_details_saved_and_visible_to_admin():
     # Student saves the details typed into the Student Form.
     payload = {"skills": ["Python"], "interests": "", "education": "MCA Data Science",
