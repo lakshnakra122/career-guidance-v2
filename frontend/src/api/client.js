@@ -55,6 +55,7 @@ export const api = {
   chat: (payload) => request('/chat', { method: 'POST', body: payload }),
   chatHistory: (sessionId) => request(`/sessions/${encodeURIComponent(sessionId)}/messages`),
   adminUsers: () => request('/admin/users'),
+  adminUserDetails: (id) => request(`/admin/users/${id}`),
   downloadResume: async (payload) => {
     const headers = { 'Content-Type': 'application/json' }
     const token = getToken()
