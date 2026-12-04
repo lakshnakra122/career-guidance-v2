@@ -271,6 +271,21 @@ def add_chat_message(session_id: str, role: str, content: str, metadata: dict | 
         conn.close()
 
 
+def dump_database() -> dict:
+    """Every table's rows for the admin database viewer.
+    The users table is returned WITHOUT password hashes."""
+    conn = get_conn()
+    try:
+        out = {}
+        out["users"] = [dict(r) for r in conn.execute(
+            "SELECT id, name, email, role, created_at FROM users ORDER BY id").fetchall()]
+        for table in ("profiles", "assessments", "chat_sessions", "chat_messages", "llm_cache"):
+            out[table] = [dict(r) for r in conn.execute(f"SELECT * FROM {table}").fetchall()]
+        return out
+    finally:
+        conn.close()
+
+
 def list_user_chats(user_id: int) -> list[dict]:
     """All chat sessions of one user, newest first, each with its messages."""
     conn = get_conn()

@@ -24,7 +24,7 @@ import time
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
 
@@ -171,6 +171,24 @@ def admin_user_details(user_id: int, user: dict = Depends(current_user)):
         "assessments": db.list_assessments(user_id),
         "chats": db.list_user_chats(user_id),
     }
+
+
+@app.get("/admin/database")
+def admin_database(user: dict = Depends(current_user)):
+    """Full database contents for the admin viewer (password hashes excluded)."""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return {"tables": db.dump_database()}
+
+
+@app.get("/admin/database/download")
+def admin_database_download(user: dict = Depends(current_user)):
+    """Download the SQLite database file itself (admin only)."""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    db.init_db()
+    return FileResponse(db.DB_PATH, media_type="application/x-sqlite3",
+                        filename="career_guidance.db")
 
 
 # --------------------------------------------------------------- profile
