@@ -42,6 +42,7 @@ const SIDE_LINKS = [
   { to: '/app/resume', label: 'Resume', icon: '📄' },
   { to: '/app/profile', label: 'Profile', icon: '👤' },
   { to: '/app/admin', label: 'Users', icon: '👥', adminOnly: true },
+  { to: '/app/admin/database', label: 'Database', icon: '🗄️', adminOnly: true },
 ]
 
 export function AppLayout() {
