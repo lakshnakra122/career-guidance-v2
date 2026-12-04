@@ -56,6 +56,24 @@ export const api = {
   chatHistory: (sessionId) => request(`/sessions/${encodeURIComponent(sessionId)}/messages`),
   adminUsers: () => request('/admin/users'),
   adminUserDetails: (id) => request(`/admin/users/${id}`),
+  adminDatabase: () => request('/admin/database'),
+  downloadDatabase: async () => {
+    const headers = {}
+    const token = getToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+    let res
+    try {
+      res = await fetch(`${API_URL}/admin/database/download`, { headers })
+    } catch {
+      throw new Error('Cannot reach the server. Is the backend running?')
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.detail || `Request failed (${res.status})`)
+    }
+    const blob = await res.blob()
+    return { blob, filename: 'career_guidance.db' }
+  },
   downloadResume: async (payload) => {
     const headers = { 'Content-Type': 'application/json' }
     const token = getToken()
