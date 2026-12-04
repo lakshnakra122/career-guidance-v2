@@ -65,6 +65,36 @@ def test_admin_endpoint_forbidden_for_student():
     assert r.status_code == 403
 
 
+def _admin_headers():
+    r = client.post("/auth/login", json={"email": "admin@college.edu", "password": "upes123"})
+    assert r.status_code == 200
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def test_admin_user_details_full_record():
+    users = client.get("/admin/users", headers=_admin_headers()).json()["users"]
+    student = next(u for u in users if u["email"] == "student@college.edu")
+    r = client.get(f"/admin/users/{student['id']}", headers=_admin_headers())
+    assert r.status_code == 200
+    body = r.json()
+    assert body["user"]["email"] == "student@college.edu"
+    assert "password_hash" not in body["user"]
+    assert isinstance(body["profile"], dict)
+    assert isinstance(body["assessments"], list)
+    assert isinstance(body["chats"], list)
+
+
+def test_admin_user_details_forbidden_for_student():
+    users = client.get("/admin/users", headers=_admin_headers()).json()["users"]
+    r = client.get(f"/admin/users/{users[0]['id']}", headers=_auth_headers())
+    assert r.status_code == 403
+
+
+def test_admin_user_details_unknown_user_404():
+    r = client.get("/admin/users/999999", headers=_admin_headers())
+    assert r.status_code == 404
+
+
 def test_login_wrong_password():
     r = client.post("/auth/login", json={"email": "student@college.edu", "password": "wrong"})
     assert r.status_code == 401
