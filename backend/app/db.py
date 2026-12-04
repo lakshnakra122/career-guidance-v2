@@ -56,6 +56,9 @@ def init_db() -> None:
                 skills TEXT NOT NULL DEFAULT '[]',
                 interests TEXT NOT NULL DEFAULT '',
                 education TEXT NOT NULL DEFAULT '',
+                semester TEXT NOT NULL DEFAULT '',
+                tenth_percent REAL,
+                twelfth_percent REAL,
                 cgpa REAL,
                 target_career TEXT NOT NULL DEFAULT '',
                 hours_per_day REAL NOT NULL DEFAULT 2,
@@ -92,6 +95,15 @@ def init_db() -> None:
             );
             """
         )
+        conn.commit()
+        # Migration for databases created before the Student Form detail
+        # columns existed: add them in place so old data is kept.
+        existing = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+        for col, ddl in (("semester", "TEXT NOT NULL DEFAULT ''"),
+                         ("tenth_percent", "REAL"),
+                         ("twelfth_percent", "REAL")):
+            if col not in existing:
+                conn.execute(f"ALTER TABLE profiles ADD COLUMN {col} {ddl}")
         conn.commit()
     finally:
         conn.close()
@@ -145,14 +157,18 @@ def save_profile(user_id: int, profile: dict) -> dict:
     conn = get_conn()
     try:
         conn.execute(
-            """INSERT INTO profiles (user_id, skills, interests, education, cgpa, target_career, hours_per_day, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """INSERT INTO profiles (user_id, skills, interests, education, semester, tenth_percent, twelfth_percent, cgpa, target_career, hours_per_day, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(user_id) DO UPDATE SET
                  skills=excluded.skills, interests=excluded.interests, education=excluded.education,
-                 cgpa=excluded.cgpa, target_career=excluded.target_career,
+                 semester=excluded.semester, tenth_percent=excluded.tenth_percent,
+                 twelfth_percent=excluded.twelfth_percent, cgpa=excluded.cgpa,
+                 target_career=excluded.target_career,
                  hours_per_day=excluded.hours_per_day, updated_at=excluded.updated_at""",
             (user_id, json.dumps(profile.get("skills", [])), profile.get("interests", ""),
-             profile.get("education", ""), profile.get("cgpa"), profile.get("target_career", ""),
+             profile.get("education", ""), profile.get("semester", ""),
+             profile.get("tenth_percent"), profile.get("twelfth_percent"),
+             profile.get("cgpa"), profile.get("target_career", ""),
              profile.get("hours_per_day", 2), now_iso()),
         )
         conn.commit()
@@ -167,6 +183,7 @@ def get_profile(user_id: int) -> dict:
         row = conn.execute("SELECT * FROM profiles WHERE user_id = ?", (user_id,)).fetchone()
         if row is None:
             return {"user_id": user_id, "skills": [], "interests": "", "education": "",
+                    "semester": "", "tenth_percent": None, "twelfth_percent": None,
                     "cgpa": None, "target_career": "", "hours_per_day": 2}
         d = dict(row)
         d["skills"] = json.loads(d["skills"] or "[]")

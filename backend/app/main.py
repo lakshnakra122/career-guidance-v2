@@ -178,6 +178,9 @@ class ProfileRequest(BaseModel):
     skills: list[str] = []
     interests: str = ""
     education: str = ""
+    semester: str = ""
+    tenth_percent: float | None = None
+    twelfth_percent: float | None = None
     cgpa: float | None = None
     target_career: str = ""
     hours_per_day: float = 2
