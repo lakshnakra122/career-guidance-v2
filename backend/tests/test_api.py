@@ -95,6 +95,27 @@ def test_admin_user_details_unknown_user_404():
     assert r.status_code == 404
 
 
+def test_student_form_details_saved_and_visible_to_admin():
+    # Student saves the details typed into the Student Form.
+    payload = {"skills": ["Python"], "interests": "", "education": "MCA Data Science",
+               "semester": "3", "tenth_percent": 78.0, "twelfth_percent": 72.0,
+               "cgpa": 8.1, "target_career": "Data Scientist", "hours_per_day": 3}
+    r = client.put("/students/profile", json=payload, headers=_auth_headers())
+    assert r.status_code == 200
+    body = r.json()
+    assert body["semester"] == "3"
+    assert body["tenth_percent"] == 78.0
+    assert body["twelfth_percent"] == 72.0
+    # Admin sees exactly those filled details in the student's record.
+    users = client.get("/admin/users", headers=_admin_headers()).json()["users"]
+    student = next(u for u in users if u["email"] == "student@college.edu")
+    prof = client.get(f"/admin/users/{student['id']}", headers=_admin_headers()).json()["profile"]
+    assert prof["semester"] == "3"
+    assert prof["tenth_percent"] == 78.0
+    assert prof["twelfth_percent"] == 72.0
+    assert prof["education"] == "MCA Data Science"
+
+
 def test_login_wrong_password():
     r = client.post("/auth/login", json={"email": "student@college.edu", "password": "wrong"})
     assert r.status_code == 401
