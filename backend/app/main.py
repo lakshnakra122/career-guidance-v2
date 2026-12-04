@@ -15,6 +15,7 @@ Endpoints:
   POST /chat                       LLM chat: key failover + SQLite cache + KB fallback
   GET  /sessions/{id}/messages     chat history
   GET  /admin/users                admin only: list users
+  GET  /admin/users/{id}           admin only: one user's full record (profile, assessments, chats)
 """
 import hashlib
 import json
@@ -152,6 +153,24 @@ def admin_users(user: dict = Depends(current_user)):
         raise HTTPException(status_code=403, detail="Admin access required")
     return {"users": [{k: u[k] for k in ("id", "name", "email", "role", "created_at")}
                       for u in db.list_users()]}
+
+
+@app.get("/admin/users/{user_id}")
+def admin_user_details(user_id: int, user: dict = Depends(current_user)):
+    """Full record of one user for the admin: account, profile, all
+    assessments with predictions, and AI-mentor chat history.
+    Passwords are hashed and are never returned."""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    target = db.get_user_by_id(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {
+        "user": {k: target[k] for k in ("id", "name", "email", "role", "created_at")},
+        "profile": db.get_profile(user_id),
+        "assessments": db.list_assessments(user_id),
+        "chats": db.list_user_chats(user_id),
+    }
 
 
 # --------------------------------------------------------------- profile

@@ -204,6 +204,23 @@ def latest_assessment(user_id: int) -> dict | None:
         conn.close()
 
 
+def list_assessments(user_id: int) -> list[dict]:
+    conn = get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM assessments WHERE user_id = ? ORDER BY id DESC", (user_id,)
+        ).fetchall()
+        result = []
+        for r in rows:
+            d = dict(r)
+            d["scores"] = json.loads(d["scores"])
+            d["predictions"] = json.loads(d["predictions"])
+            result.append(d)
+        return result
+    finally:
+        conn.close()
+
+
 # ----------------------------------------------------------------- chat
 def ensure_chat_session(session_id: str, user_id: int | None = None) -> None:
     conn = get_conn()
@@ -233,6 +250,30 @@ def add_chat_message(session_id: str, role: str, content: str, metadata: dict | 
             (session_id, role, content, json.dumps(metadata) if metadata else None, now_iso()),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def list_user_chats(user_id: int) -> list[dict]:
+    """All chat sessions of one user, newest first, each with its messages."""
+    conn = get_conn()
+    try:
+        sessions = conn.execute(
+            "SELECT session_id, created_at FROM chat_sessions WHERE user_id = ? ORDER BY created_at DESC",
+            (user_id,),
+        ).fetchall()
+        result = []
+        for s in sessions:
+            rows = conn.execute(
+                "SELECT role, content, created_at FROM chat_messages WHERE session_id = ? ORDER BY id ASC",
+                (s["session_id"],),
+            ).fetchall()
+            result.append({
+                "session_id": s["session_id"],
+                "created_at": s["created_at"],
+                "messages": [dict(r) for r in rows],
+            })
+        return result
     finally:
         conn.close()
 
