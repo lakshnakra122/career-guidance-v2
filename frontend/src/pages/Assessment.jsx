@@ -39,6 +39,7 @@ export default function Assessment() {
   const [skills, setSkills] = useState([])
   const [customSkill, setCustomSkill] = useState('')
   const [interest, setInterest] = useState('')
+  const [loadedExtras, setLoadedExtras] = useState({ interests: '', hours_per_day: 2 })
   const [results, setResults] = useState(null)
   const [submitted, setSubmitted] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -52,10 +53,14 @@ export default function Assessment() {
     api.getProfile().then((p) => {
       setSkills(p.skills || [])
       setInterest(p.target_career || '')
+      setLoadedExtras({ interests: p.interests || '', hours_per_day: p.hours_per_day ?? 2 })
       setDetails((prev) => ({
         ...prev,
         name: p.name || user?.name || '',
         education: p.education || '',
+        semester: p.semester || '',
+        tenth: p.tenth_percent ?? '',
+        twelfth: p.twelfth_percent ?? '',
         cgpa: p.cgpa ?? '',
       }))
     }).catch(() => {
@@ -80,6 +85,23 @@ export default function Assessment() {
       const data = await api.predict({ scores, skills })
       setResults(data.predictions)
       setSubmitted({ ...details, skills, interest })
+      // Save the filled details to the student's profile so they are stored
+      // in the database (and visible to the admin). Never block the result
+      // if this save fails.
+      if (user) {
+        const num = (v) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v))
+        api.saveProfile({
+          skills,
+          interests: loadedExtras.interests || '',
+          education: details.education || '',
+          semester: details.semester || '',
+          tenth_percent: num(details.tenth),
+          twelfth_percent: num(details.twelfth),
+          cgpa: num(details.cgpa),
+          target_career: interest || '',
+          hours_per_day: loadedExtras.hours_per_day ?? 2,
+        }).catch(() => {})
+      }
     } catch (err) {
       setError(err.message)
     } finally {

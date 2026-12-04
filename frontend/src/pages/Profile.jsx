@@ -35,9 +35,12 @@ export default function Profile() {
     e.preventDefault()
     setBusy(true); setError(''); setSaved(false)
     try {
+      const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
       const data = await api.saveProfile({
         skills: form.skills, interests: form.interests || '', education: form.education || '',
-        cgpa: form.cgpa === '' || form.cgpa === null ? null : Number(form.cgpa),
+        semester: form.semester || '',
+        tenth_percent: num(form.tenth_percent), twelfth_percent: num(form.twelfth_percent),
+        cgpa: num(form.cgpa),
         target_career: form.target_career || '', hours_per_day: Number(form.hours_per_day) || 2,
       })
       setForm(data)
@@ -103,6 +106,24 @@ export default function Profile() {
               <input id="cgpa" className="input" type="number" min="0" max="10" step="0.01"
                 value={form.cgpa ?? ''}
                 onChange={(e) => { setSaved(false); setForm({ ...form, cgpa: e.target.value }) }} />
+            </div>
+            <div className="form-group">
+              <label className="field" htmlFor="semester">Semester</label>
+              <input id="semester" className="input" placeholder="e.g. 3"
+                value={form.semester || ''}
+                onChange={(e) => { setSaved(false); setForm({ ...form, semester: e.target.value }) }} />
+            </div>
+            <div className="form-group">
+              <label className="field" htmlFor="tenth">10th % (or CGPA)</label>
+              <input id="tenth" className="input" type="number" min="0" max="100" step="0.1"
+                value={form.tenth_percent ?? ''}
+                onChange={(e) => { setSaved(false); setForm({ ...form, tenth_percent: e.target.value }) }} />
+            </div>
+            <div className="form-group">
+              <label className="field" htmlFor="twelfth">12th %</label>
+              <input id="twelfth" className="input" type="number" min="0" max="100" step="0.1"
+                value={form.twelfth_percent ?? ''}
+                onChange={(e) => { setSaved(false); setForm({ ...form, twelfth_percent: e.target.value }) }} />
             </div>
           </div>
           <div className="form-group">

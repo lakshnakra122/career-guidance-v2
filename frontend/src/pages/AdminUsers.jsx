@@ -31,7 +31,10 @@ function Field({ label, value }) {
 function UserDetails({ details, onClose }) {
   const { user, profile, assessments, chats } = details
   const hasProfile = profile && (profile.education || profile.cgpa || profile.target_career ||
+    profile.semester || profile.tenth_percent !== null && profile.tenth_percent !== undefined ||
+    profile.twelfth_percent !== null && profile.twelfth_percent !== undefined ||
     profile.interests || (profile.skills && profile.skills.length > 0))
+  const pct = (v) => (v === null || v === undefined || v === '' ? null : `${v}%`)
   return (
     <div className="card" style={{ marginTop: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -45,6 +48,9 @@ function UserDetails({ details, onClose }) {
         <>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <Field label="Education" value={profile.education} />
+            <Field label="Semester" value={profile.semester} />
+            <Field label="10th %" value={pct(profile.tenth_percent)} />
+            <Field label="12th %" value={pct(profile.twelfth_percent)} />
             <Field label="CGPA" value={profile.cgpa} />
             <Field label="Target career" value={profile.target_career} />
             <Field label="Study hours / day" value={profile.hours_per_day} />
